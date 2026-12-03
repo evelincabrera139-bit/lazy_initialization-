@@ -1,0 +1,41 @@
+@startuml diagrama-secuencia
+' =====================================================================
+' Diagrama de SECUENCIA · CU-11 Consultar el recetario de métodos solo cuando se necesita
+' Patrón Lazy Initialization · Cafetería The Bear
+' Exportación: diagrama-secuencia.png / diagrama-secuencia.svg
+' =====================================================================
+title Secuencia · CU-11 Consultar el recetario solo cuando se necesita
+skinparam shadowing false
+skinparam sequence {
+  ParticipantBackgroundColor #F6EFE6
+  ParticipantBorderColor #6B4226
+  LifeLineBorderColor #6B4226
+  ArrowColor #2A170D
+}
+
+actor Barista
+participant ":CasoUsoConsultarRecetario" as CU <<Cliente>>
+participant ":PantallaBarra" as Pan <<Consumidor>>
+participant ":RecetarioBarra" as Rec <<Propietario>>
+participant ":Perezoso" as Per <<Contenedor perezoso>>
+
+Barista -> CU : ejecutar()
+CU -> Rec ** : new RecetarioBarra()
+Rec -> Per ** : new Perezoso(this::cargarRecetas)  (no carga)
+CU -> Pan ** : new PantallaBarra(recetario)
+CU -> Rec : estaCargado()
+Rec --> CU : false
+CU -> Pan : consultar("V60")
+Pan -> Rec : buscar("V60")
+Rec -> Per : obtener()
+Per -> Per : valor == null → synchronized
+Per -> Rec : cargarRecetas()  (~150 ms, UNA vez)
+Rec --> Per : mapa de 4 recetas
+Per --> Rec : mapa (guardado en valor)
+Rec --> Pan : Receta V60
+CU -> Pan : consultar("chemex")
+Pan -> Rec : buscar("chemex")
+Rec -> Per : obtener()
+Per --> Rec : el MISMO mapa (sin cargar)
+CU --> Barista : bitácora · veces cargado: 1
+@enduml

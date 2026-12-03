@@ -1,0 +1,185 @@
+{
+ "patrones": {
+  "infografia_patron": {
+   "titulo": "Lazy Initialization",
+   "es": "Inicialización perezosa · Patrón de creación extendido",
+   "definicion": "Técnica que **retrasa la creación** de un recurso costoso hasta la **primera vez que se solicita**. Esa primera solicitud lo inicializa y las siguientes **reutilizan la misma instancia**, sin volver a pagar su costo.",
+   "problema": "Cargar el recetario de métodos (fotos, videos, pasos) cuesta ~150 ms. Si se cargara al encender la pantalla de la barra, se pagaría en cada arranque aunque en muchos turnos nadie lo consulte.",
+   "solucion": "`RecetarioBarra` guarda sus recetas en un `Perezoso<T>`: la carga ocurre en la **primera consulta**, una sola vez, incluso si **varias tabletas** consultan al mismo tiempo (double-checked locking con `volatile`).",
+   "roles": [
+    [
+     "Contenedor perezoso",
+     "`Perezoso<T>`",
+     "Guarda el inicializador y crea el valor en el primer obtener()."
+    ],
+    [
+     "Propietario del recurso",
+     "`RecetarioBarra`",
+     "Define la carga costosa `cargarRecetas()`."
+    ],
+    [
+     "Recurso costoso",
+     "`Map<String, Receta>`",
+     "Se crea una vez y se reutiliza."
+    ],
+    [
+     "Consumidor",
+     "`PantallaBarra`",
+     "Consulta recetas sin saber si ya se cargaron."
+    ],
+    [
+     "Cliente",
+     "`CasoUsoConsultarRecetario`",
+     "Enciende la pantalla, consulta y mide las cargas."
+    ]
+   ],
+   "ventajas": [
+    "Arranque más rápido: solo se paga lo que se usa.",
+    "Ahorra memoria si el recurso nunca se pide.",
+    "`Perezoso<T>` es reutilizable para cualquier valor costoso.",
+    "Seguro con varias tabletas: una sola carga aunque consulten a la vez."
+   ],
+   "desventajas": [
+    "La primera consulta es más lenta que las demás.",
+    "Requiere cuidado con la concurrencia (aquí se resuelve con double-checked locking).",
+    "Los errores de carga aparecen tarde, en el primer uso, no al arrancar.",
+    "Si la carga falla, no se guarda: el siguiente intento la repite."
+   ],
+   "cuando": "Cuando un recurso es costoso y no siempre se usa; si varios hilos lo piden, con inicialización segura.",
+   "cu": "CU-11 Consultar el recetario de métodos solo cuando se necesita",
+   "codigo": "public T obtener() {\n    T resultado = valor;                      // valor es volatile\n    if (resultado == null) {                  // 1.ª comprobación, sin candado\n        synchronized (this) {\n            resultado = valor;\n            if (resultado == null) {          // 2.ª comprobación, con candado\n                resultado = inicializador.get();   // carga costosa, UNA vez\n                valor = resultado;\n                inicializador = null;\n            }\n        }\n    }\n    return resultado;                         // siguientes: misma instancia\n}",
+   "analogia": "El recetario grueso se queda en el estante; nadie lo baja al abrir la cafetería. La primera vez que alguien necesita la receta de la Chemex, se baja y se deja a la mano para el resto del turno.",
+   "foto_principal": "ip-recetario.jpg",
+   "galeria": [
+    [
+     "ip-chemex.jpg",
+     "consultar(\"Chemex\"): el recetario ya estaba cargado"
+    ],
+    [
+     "ip-bascula.jpg",
+     "Primera consulta: se paga la carga una sola vez"
+    ]
+   ],
+   "objetivo": "Retrasar la carga del recetario de la barra hasta la primera consulta y reutilizarlo en las siguientes.",
+   "problema_lista": [
+    "La carga cuesta ~150 ms en cada arranque.",
+    "Muchos turnos nunca consultan el recetario.",
+    "Varias tabletas podrían cargarlo dos veces a la vez."
+   ],
+   "solucion_lista": [
+    "Encender la pantalla no carga nada.",
+    "La primera consulta carga el recetario.",
+    "Double-checked locking: una sola carga con varios hilos."
+   ],
+   "funcionamiento": [
+    [
+     "Guardar el inicializador",
+     "new Perezoso<>(this::cargarRecetas) no ejecuta nada todavía."
+    ],
+    [
+     "Primera solicitud",
+     "obtener() ve valor == null y entra a synchronized."
+    ],
+    [
+     "Inicializar una vez",
+     "Ejecuta cargarRecetas(), guarda el mapa y libera el inicializador."
+    ],
+    [
+     "Reutilizar",
+     "Las siguientes llamadas devuelven el mismo mapa, sin candado."
+    ],
+    [
+     "Concurrencia segura",
+     "Si varias tabletas llegan a la vez, solo una carga; las demás esperan y reciben el mismo mapa."
+    ]
+   ],
+   "tabla_titulo": "Momento de inicialización",
+   "tabla_columnas": [
+    "Acción",
+    "Recetario",
+    "Costo"
+   ],
+   "copias": [
+    [
+     "new RecetarioBarra() / encender pantalla",
+     "SIN CARGAR",
+     "0 ms: costo evitado."
+    ],
+    [
+     "estaCargado()",
+     "SIN CARGAR",
+     "Solo consulta el estado; no dispara la carga."
+    ],
+    [
+     "1.ª consulta: buscar(\"V60\")",
+     "SE CARGA",
+     "~150 ms, una sola vez."
+    ],
+    [
+     "Consultas siguientes",
+     "REUTILIZA",
+     "Misma instancia, sin costo de carga."
+    ],
+    [
+     "3 tabletas a la vez (recetario nuevo)",
+     "SE CARGA",
+     "Una sola carga; todas reciben el mismo mapa."
+    ]
+   ],
+   "cuando_lista": [
+    "Cuando un recurso es costoso de crear y no siempre se usa.",
+    "Cuando quieres arrancar rápido y pagar el costo solo si hace falta.",
+    "Cuando varios hilos pueden pedirlo: usa una inicialización segura."
+   ],
+   "consola_titulo": "RESULTADO (CONSOLA) · se carga solo al consultar, una vez",
+   "consola": [
+    "¿Recetario cargado al encender? No (se evitan 150 ms de carga si nadie consulta)",
+    "Consulta 1 → V60: 15 g / 250 ml (1:17) → …",
+    "¿Recetario cargado ahora? Sí",
+    "Consulta 2 → Chemex: 30 g / 500 ml (1:17) → …",
+    "Consulta 3 → No hay receta para \"Sifón\"",
+    "Veces que se cargó el recetario: 1 (para 4 recetas y 3 consultas)",
+    "Turno de la tarde: 3 tabletas consultan a la vez → veces cargado: 1"
+   ],
+   "aplicaciones": [
+    [
+     "Barra de la cafetería",
+     "recetario, menú con fotos o reportes del día."
+    ],
+    [
+     "Java",
+     "holder idiom, Supplier memoizado, campos perezosos de Hibernate."
+    ],
+    [
+     "Interfaces gráficas",
+     "crear pantallas o imágenes solo al mostrarlas."
+    ],
+    [
+     "Conexiones",
+     "abrir la conexión o el cliente HTTP en la primera petición."
+    ]
+   ],
+   "resumen": "Inicializador guardado + primera solicitud que lo ejecuta + misma instancia después = costo pagado solo si se usa, y una sola vez."
+  }
+ },
+ "creditos": {
+  "ip-recetario.jpg": {
+   "descripcion": "Café junto a un libro abierto",
+   "autor": "Yulia Ilina",
+   "licencia": "Pexels License",
+   "fuente": "https://www.pexels.com/photo/9463157/"
+  },
+  "ip-chemex.jpg": {
+   "descripcion": "Cafetera Chemex",
+   "autor": "rawpixel",
+   "licencia": "CC0",
+   "fuente": "https://www.rawpixel.com/image/3283223/free-photo-image-coffee-maker-banister"
+  },
+  "ip-bascula.jpg": {
+   "descripcion": "Café pesado en báscula",
+   "autor": "Thirdman",
+   "licencia": "Pexels License",
+   "fuente": "https://www.pexels.com/photo/8936984/"
+  }
+ }
+}

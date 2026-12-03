@@ -1,0 +1,17 @@
+@startuml diagrama-paquetes
+' Diagrama de PAQUETES · Patrón Lazy Initialization · Cafetería The Bear
+' Exportación: diagrama-paquetes.png / diagrama-paquetes.svg
+title Diagrama de paquetes · com.thebear.cafeteria (Lazy Initialization)
+skinparam shadowing false
+package "com.thebear.cafeteria" as app {
+  [AplicacionCafeteria (main)]
+}
+package "casosdeuso" as cu {
+  [CasoDeUso + CasoUsoConsultarRecetario]
+}
+package "inicializacionperezosa" as ip {
+  [Perezoso, RecetarioBarra, Receta, PantallaBarra]
+}
+app ..> cu : <<usa>>
+cu ..> ip : <<usa>>
+@enduml

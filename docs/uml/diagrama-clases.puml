@@ -1,0 +1,70 @@
+@startuml diagrama-clases
+' =====================================================================
+' Diagrama de CLASES · Patrón Lazy Initialization (extendido) · Cafetería The Bear
+' Caso de uso CU-11: consultar el recetario de métodos solo cuando se necesita.
+' Los estereotipos «...» indican el ROL de cada elemento en el patrón.
+' Exportación: diagrama-clases.png / diagrama-clases.svg
+' =====================================================================
+title Lazy Initialization · Recetario de la barra (roles del patrón)
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #F6EFE6
+  BorderColor #6B4226
+  FontColor #2A170D
+}
+skinparam ArrowColor #4A3426
+
+package "com.thebear.cafeteria.casosdeuso" {
+  class CasoUsoConsultarRecetario <<Cliente>> {
+    + ejecutar() : List<String>
+  }
+}
+
+package "com.thebear.cafeteria.inicializacionperezosa" {
+  class "Perezoso<T>" as Perezoso <<Contenedor perezoso>> <<final>> {
+    - inicializador : Supplier<? extends T>
+    - valor : T {volatile}
+    + Perezoso(inicializador : Supplier<? extends T>)
+    + obtener() : T  <<double-checked locking>>
+    + estaInicializado() : boolean
+  }
+  class RecetarioBarra <<Propietario del recurso>> <<final>> {
+    + {static} COSTO_CARGA_MS : long = 150
+    - recetas : Perezoso<Map<String, Receta>> {final}
+    - vecesCargado : AtomicInteger
+    - cargarRecetas() : Map<String, Receta>  <<inicializador costoso>>
+    + buscar(nombre : String) : Optional<Receta>
+    + contarRecetas() : int
+    + estaCargado() : boolean
+    + obtenerVecesCargado() : int
+  }
+  class Receta <<Recurso costoso (contenido)>> <<record>> {
+    nombre : String
+    gramosCafe : int
+    mililitros : int
+    pasos : List<String>
+    + proporcion() : String
+  }
+  class PantallaBarra <<Consumidor>> {
+    - recetario : RecetarioBarra {final}
+    + mostrarPortada() : String
+    + consultar(metodo : String) : String
+  }
+}
+
+CasoUsoConsultarRecetario ..> RecetarioBarra : <<crea>>
+CasoUsoConsultarRecetario ..> PantallaBarra : <<crea>>
+PantallaBarra --> RecetarioBarra : consulta
+RecetarioBarra *-- Perezoso : recetas
+Perezoso ..> RecetarioBarra : llama a cargarRecetas()\nsolo en la 1.ª solicitud
+RecetarioBarra "1" o-- "4" Receta
+
+note right of Perezoso
+  valor == null → aún no se crea.
+  1.ª obtener(): ejecuta el inicializador
+  dentro de synchronized y lo guarda.
+  Siguientes: devuelven el mismo valor
+  sin candado (campo volatile).
+end note
+@enduml

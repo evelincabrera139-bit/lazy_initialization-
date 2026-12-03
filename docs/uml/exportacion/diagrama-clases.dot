@@ -1,0 +1,21 @@
+// Exportación con Graphviz del diagrama de clases (equivalente a diagrama-clases.puml).
+// Renderizar con:  dot -Tsvg diagrama-clases.dot -o ../diagrama-clases.svg   (o ./scripts/generar-diagramas.sh)
+digraph "diagrama-clases" {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=12, labelloc=t, label=<<b>Lazy Initialization · Recetario de la barra (roles del patrón)</b>>, bgcolor="white", pad=0.3, nodesep=0.5, ranksep=0.7];
+  node  [shape=plain, fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, color="#4a3426"];
+  CU [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5" bgcolor="#eaf0f7"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Cliente»</font><br/><b>CasoUsoConsultarRecetario</b></font></td></tr><tr><td align="left" balign="left"> </td></tr><tr><td align="left" balign="left">+ ejecutar() : List&lt;String&gt;</td></tr></table>>];
+  Pan [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5" bgcolor="#eaf0f7"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Consumidor»</font><br/><b>PantallaBarra</b></font></td></tr><tr><td align="left" balign="left">- recetario : RecetarioBarra {final}</td></tr><tr><td align="left" balign="left">+ mostrarPortada() : String  «no carga»<br/>+ consultar(metodo) : String</td></tr></table>>];
+  Rec [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5" bgcolor="#fdf3d8"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Propietario del recurso · final»</font><br/><b>RecetarioBarra</b></font></td></tr><tr><td align="left" balign="left">+ COSTO_CARGA_MS : long = 150 {static}<br/>- recetas : Perezoso&lt;Map&lt;String, Receta&gt;&gt; {final}<br/>- vecesCargado : AtomicInteger</td></tr><tr><td align="left" balign="left">- cargarRecetas() : Map  «inicializador costoso»<br/>+ buscar(nombre) : Optional&lt;Receta&gt;<br/>+ contarRecetas() : int<br/>+ estaCargado() : boolean  «no carga»<br/>+ obtenerVecesCargado() : int</td></tr></table>>];
+  Per [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5" bgcolor="#fdf3d8"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Contenedor perezoso · final»</font><br/><b>Perezoso&lt;T&gt;</b></font></td></tr><tr><td align="left" balign="left">- inicializador : Supplier&lt;? extends T&gt;<br/>- valor : T {volatile}</td></tr><tr><td align="left" balign="left">+ Perezoso(inicializador)  «no ejecuta nada»<br/>+ obtener() : T  «double-checked locking»<br/>+ estaInicializado() : boolean</td></tr></table>>];
+  Rct [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5" bgcolor="#eef4ea"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Recurso costoso (contenido) · record»</font><br/><b>Receta</b></font></td></tr><tr><td align="left" balign="left">nombre : String<br/>gramosCafe : int<br/>mililitros : int<br/>pasos : List&lt;String&gt;</td></tr><tr><td align="left" balign="left">+ proporcion() : String</td></tr></table>>];
+  Nota [shape=note, style=filled, fillcolor="#fffbe6", color="#9a7b62", fontsize=9, label="valor == null → aún no se crea.\n1.ª obtener(): ejecuta el inicializador\ndentro de synchronized y lo guarda.\nSiguientes: devuelven el mismo valor\nsin candado (campo volatile)."];
+  CU -> Pan [arrowhead=vee, style=dashed, label="«crea»"];
+  CU -> Rec [arrowhead=vee, style=dashed, label="«crea»"];
+  Pan -> Rec [arrowhead=vee, label="consulta"];
+  Rec -> Per [arrowhead=none, arrowtail=diamond, dir=back, label="recetas"];
+  Per -> Rec [arrowhead=vee, style=dashed, constraint=false, label="cargarRecetas()\nsolo en la 1.ª solicitud"];
+  Rec -> Rct [arrowhead=none, arrowtail=odiamond, dir=back, headlabel="4", taillabel="1"];
+  { rank=same; Per; Rct; Nota; }
+  Per -> Nota [style=dotted, arrowhead=none];
+}
